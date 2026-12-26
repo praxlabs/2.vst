@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2.vst — Handwriting Scanner &amp; 3x Variant Live Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Coming+Soon&family=Handlee&family=Kalam:wght@400&family=Patrick+Hand&family=Short+Stack&display=swap" rel="stylesheet">
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+  <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-mono text-sm font-semibold">2.vst</span>
+          <h1 class="text-xl font-semibold tracking-tight">Handwriting Sample Scanner &amp; 3&times; Variant Live Studio</h1>
+        </div>
+        <p class="text-sm text-zinc-400 mt-1">Upload a handwriting photo to synthesize 3 distinct variants per letter (<code class="text-zinc-300">A–Z</code> &amp; <code class="text-zinc-300">a–z</code> = 156 variants) and tune Noise &amp; Imperfections live.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <label class="cursor-pointer px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-medium transition">
+          Upload Handwriting Sample
+          <input id="sample-upload" type="file" accept="image/*" class="hidden" />
+        </label>
+        <button onclick="downloadPNG()" class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-sm font-medium transition">
+          Export Scanned PNG
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Controls & Scanned Metrics -->
+      <div class="lg:col-span-5 space-y-4">
+        <!-- Sliders Card -->
+        <div class="rounded-xl bg-zinc-900 border border-zinc-800 p-4 space-y-4">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-400">Live Agent Controls</h2>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-sm">
+              <label for="noise-slider" class="font-medium text-zinc-200">Scan Noise &amp; Toner Dust</label>
+              <span id="noise-val" class="font-mono text-indigo-400">45%</span>
+            </div>
+            <input id="noise-slider" type="range" min="0" max="100" value="45" class="w-full accent-indigo-500" />
+            <p class="text-xs text-zinc-500">Controls photocopy B&amp;W contrast, black dust specks, faded ruled lines, and page skew.</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-sm">
+              <label for="imperf-slider" class="font-medium text-zinc-200">Handwriting Imperfections</label>
+              <span id="imperf-val" class="font-mono text-indigo-400">42%</span>
+            </div>
+            <input id="imperf-slider" type="range" min="0" max="100" value="42" class="w-full accent-indigo-500" />
+            <p class="text-xs text-zinc-500">Controls baseline bounce, margin drift, letter jitter, scratch-outs (<code class="text-zinc-400">~~word~~</code>), and caret inserts (<code class="text-zinc-400">^word</code>).</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Paper Template</label>
+              <select id="paper-select" class="w-full rounded-lg bg-zinc-950 border border-zinc-800 px-2.5 py-1.5 text-sm">
+                <option value="classmate">Classmate Punched Ruled</option>
+                <option value="plain_margin">Plain A4 + Drawn Margin</option>
+                <option value="blank">Blank Unlined Sheet</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Scan Mode</label>
+              <select id="scan-select" class="w-full rounded-lg bg-zinc-950 border border-zinc-800 px-2.5 py-1.5 text-sm">
+                <option value="bw">B&amp;W Photocopy Scan</option>
+                <option value="color">Color Camera Scan</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sample Analysis Readout -->
+        <div class="rounded-xl bg-zinc-900 border border-zinc-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-400">Scanned Sample Profile</h2>
+            <span id="scan-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">156 Variants Ready</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="rounded-lg bg-zinc-950 p-2.5 border border-zinc-800/80">
+              <div class="text-zinc-500">Slant Angle</div>
+              <div id="m-slant" class="font-mono text-sm font-semibold mt-0.5">0.9&deg;</div>
+            </div>
+            <div class="rounded-lg bg-zinc-950 p-2.5 border border-zinc-800/80">
+              <div class="text-zinc-500">Stroke Width</div>
+              <div id="m-stroke" class="font-mono text-sm font-semibold mt-0.5">3.4 px</div>
+            </div>
+            <div class="rounded-lg bg-zinc-950 p-2.5 border border-zinc-800/80">
+              <div class="text-zinc-500">Detected Ink</div>
+              <div id="m-ink" class="font-mono text-sm font-semibold mt-0.5">Black</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Text Input -->
+        <div class="rounded-xl bg-zinc-900 border border-zinc-800 p-4 space-y-2">
+          <label for="live-text" class="text-sm font-semibold uppercase tracking-wider text-zinc-400 block">Live Document Text</label>
+          <textarea id="live-text" rows="6" class="w-full rounded-lg bg-zinc-950 border border-zinc-800 p-2.5 text-sm font-mono text-zinc-200 focus:outline-none focus:border-indigo-500">Unit - 2 : Blockchain &amp; Distributed Systems
+
+Q1) Explain how decentralized ledgers secure records.
+Ans :- A blockchain groups verified entries into linked blocks using ~~statik~~ cryptographic hashes. Every node checks ^mutual consensus so stored blocks cannot be tampered with.
+
+- Immutability : Confirmed entries remain ~~permenant~~ permanent.
+- Transparency : Members audit logs without a central bank.</textarea>
+        </div>
+      </div>
+
+      <!-- Right Column: Tabs for Live Page Output vs 156-Variant Atlas -->
+      <div class="lg:col-span-7 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button id="tab-live" onclick="switchView('live')" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white">Live Scanned Page Output</button>
+            <button id="tab-atlas" onclick="switchView('atlas')" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-zinc-900 text-zinc-400 border border-zinc-800">3&times; A–Z &amp; a–z Variant Atlas (156)</button>
+          </div>
+          <button onclick="rerollSeed()" class="text-xs px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-mono">Re-roll Random Seed</button>
+        </div>
+
+        <div id="view-live" class="rounded-xl bg-zinc-900 border border-zinc-800 p-3 flex justify-center">
+          <canvas id="page-canvas" width="760" height="1000" class="max-h-[760px] w-auto rounded shadow-lg bg-white"></canvas>
+        </div>
+
+        <div id="view-atlas" class="hidden rounded-xl bg-zinc-900 border border-zinc-800 p-4 space-y-4 max-h-[780px] overflow-y-auto">
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">Uppercase Variants (A–Z &times; 3 = 78 Glyphs)</h3>
+            <div id="upper-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2"></div>
+          </div>
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-400 mb-2">Lowercase Variants (a–z &times; 3 = 78 Glyphs)</h3>
+            <div id="lower-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    const LOWER = "abcdefghijklmnopqrstuvwxyz".split("");
+    const EXTRA = "0123456789.,:;!?()-/&+='\"".split("");
+
+    let state = {
+      slantDeg: 0.9,
+      strokePx: 3.4,
+      inkRgb: [24, 24, 28],
+      fontFamily: "'Handlee', cursive",
+      seed: 2026,
+      atlas: {}
+    };
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // Build 3 distinct organic variants (v1, v2, v3) for every A-Z and a-z character
+    function buildVariantAtlas() {
+      const rng = mulberry32(state.seed);
+      const atlas = {};
+      const all = [...UPPER, ...LOWER, ...EXTRA];
+      const basePx = 42;
+
+      all.forEach((ch) => {
+        const count = (UPPER.includes(ch) || LOWER.includes(ch)) ? 3 : 2;
+        const list = [];
+        for (let v = 0; v < count; v++) {
+          const c = document.createElement("canvas");
+          c.width = 64;
+          c.height = 72;
+          const g = c.getContext("2d");
+          g.save();
+          g.translate(32, 46);
+
+          // 3 distinct per-variant structural transforms (slant, aspect ratio, rotation, wave shear)
+          const slantShear = -Math.tan((state.slantDeg * 0.6 + (v === 1 ? 2.4 : v === 2 ? -2.2 : 0)) * Math.PI / 180);
+          const sx = v === 0 ? (0.96 + rng() * 0.06) : v === 1 ? (1.03 + rng() * 0.07) : (0.91 + rng() * 0.06);
+          const sy = v === 0 ? (0.98 + rng() * 0.05) : v === 1 ? (0.93 + rng() * 0.05) : (1.03 + rng() * 0.06);
+          const rot = ((v - 1) * 1.9 + (rng() - 0.5) * 2.2) * Math.PI / 180;
+
+          g.rotate(rot);
+          g.transform(sx, 0, slantShear, sy, 0, 0);
+          g.font = `${state.strokePx > 3.9 ? "600" : "400"} ${basePx}px ${state.fontFamily}`;
+          g.fillStyle = `rgb(${state.inkRgb[0]}, ${state.inkRgb[1]}, ${state.inkRgb[2]})`;
+          g.textAlign = "center";
+          g.textBaseline = "alphabetic";
+          g.fillText(ch, 0, 0);
+
+          const m = g.measureText(ch);
+          g.restore();
+          list.push({ canvas: c, adv: Math.max(10, m.width * sx) });
+        }
+        atlas[ch] = list;
+      });
+      state.atlas = atlas;
+      populateAtlasDOM();
+    }
+
+    function populateAtlasDOM() {
+      const renderCards = (chars, containerId) => {
+        const el = document.getElementById(containerId);
+        el.innerHTML = "";
+        chars.forEach((ch) => {
+          const card = document.createElement("div");
+          card.className = "rounded-lg bg-zinc-950 border border-zinc-800 p-2 text-center";
+          const lbl = document.createElement("div");
+          lbl.className = "text-[11px] font-mono text-zinc-500 mb-1";
+          lbl.textContent = `'${ch}' (v1·v2·v3)`;
+          const strip = document.createElement("canvas");
+          strip.width = 114;
+          strip.height = 44;
+          strip.className = "mx-auto bg-white rounded";
+          const sg = strip.getContext("2d");
+          sg.strokeStyle = "#e4e4e7";
+          sg.beginPath(); sg.moveTo(4, 33); sg.lineTo(110, 33); sg.stroke();
+          (state.atlas[ch] || []).forEach((v, idx) => {
+            sg.drawImage(v.canvas, 6 + idx * 36 - 10, 33 - 31, 44, 48);
+          });
+          card.appendChild(lbl);
+          card.appendChild(strip);
+          el.appendChild(card);
+        });
+      };
+      renderCards(UPPER, "upper-grid");
+      renderCards(LOWER, "lower-grid");
+    }
+
+    // Scan uploaded handwriting sample photo in browser
+    document.getElementById("sample-upload").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const sc = document.createElement("canvas");
+        const w = 600, h = Math.max(120, Math.round(img.height * (600 / img.width)));
+        sc.width = w; sc.height = h;
+        const ctx = sc.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        const data = ctx.getImageData(Math.round(w * 0.1), Math.round(h * 0.1), Math.round(w * 0.8), Math.round(h * 0.8));
+        const px = data.data, dw = data.width, dh = data.height;
+
+        let rSum = 0, gSum = 0, bSum = 0, inkCnt = 0;
+        const gray = new Float32Array(dw * dh);
+        for (let i = 0; i < dw * dh; i++) {
+          const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2];
+          gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (gray[i] < 125) { rSum += r; gSum += g; bSum += b; inkCnt++; }
+        }
+
+        // Estimate slant via Sobel gradient orientation on dark strokes
+        const hist = new Float32Array(31);
+        let edgeRuns = 0, inkRuns = 0;
+        for (let y = 1; y < dh - 1; y++) {
+          let inStroke = false;
+          for (let x = 1; x < dw - 1; x++) {
+            const idx = y * dw + x;
+            if (gray[idx] < 130) {
+              inkRuns++;
+              if (!inStroke) { edgeRuns++; inStroke = true; }
+              const gx = gray[idx + 1] - gray[idx - 1];
+              const gy = gray[idx + dw] - gray[idx - dw];
+              const mag = Math.hypot(gx, gy);
+              if (mag > 35) {
+                let tx = -gy, ty = gx;
+                if (ty < 0) { tx = -tx; ty = -ty; }
+                const ang = Math.atan2(tx, Math.max(0.01, ty)) * 180 / Math.PI;
+                if (ang >= -15 && ang <= 15) {
+                  hist[Math.round(ang + 15)]++;
+                }
+              }
+            } else {
+              inStroke = false;
+            }
+          }
+        }
+
+        let bestBin = 15;
+        for (let b = 0; b < 31; b++) if (hist[b] > hist[bestBin]) bestBin = b;
+        const slant = bestBin - 15;
+        const strokeW = Math.max(2.2, Math.min(5.4, edgeRuns > 0 ? (inkRuns / edgeRuns) * 0.75 : 3.3));
+        const isBlue = inkCnt > 30 && ((bSum / inkCnt) - (rSum / inkCnt) > 18);
+
+        state.slantDeg = slant;
+        state.strokePx = Number(strokeW.toFixed(1));
+        state.inkRgb = isBlue ? [24, 46, 108] : [24, 24, 28];
+        state.fontFamily = slant >= 6 ? "'Kalam', cursive" : strokeW < 2.9 ? "'Coming Soon', cursive" : strokeW > 4.0 ? "'Patrick Hand', cursive" : "'Handlee', cursive";
+        state.seed = Math.floor(Math.random() * 90000) + 1000;
+
+        document.getElementById("m-slant").innerHTML = `${slant.toFixed(1)}&deg;`;
+        document.getElementById("m-stroke").textContent = `${state.strokePx} px`;
+        document.getElementById("m-ink").textContent = isBlue ? "Blue Pen" : "Black Pen";
+        document.getElementById("scan-badge").textContent = "Scanned Custom Sample";
+
+        buildVariantAtlas();
+        renderLivePage();
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    function renderLivePage() {
+      const cv = document.getElementById("page-canvas");
+      const ctx = cv.getContext("2d");
+      const W = cv.width, H = cv.height;
+      const noise = Number(document.getElementById("noise-slider").value) / 100;
+      const imperf = Number(document.getElementById("imperf-slider").value) / 100;
+      const paper = document.getElementById("paper-select").value;
+      const isBw = document.getElementById("scan-select").value === "bw";
+      const rng = mulberry32(state.seed + 77);
+
+      ctx.save();
+      ctx.fillStyle = isBw ? "#fcfcfb" : "#f7f6f1";
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle scanner skew driven by noise
+      const skewAngle = (rng() - 0.5) * 0.014 * noise;
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(skewAngle);
+      ctx.translate(-W / 2, -H / 2);
+
+      const marginX = 94, headerY = 92, lineStart = 128, lineStep = 33, numLines = 25;
+
+      // Draw paper rules
+      if (paper === "classmate") {
+        for (let i = 0; i < numLines; i++) {
+          const ly = lineStart + i * lineStep;
+          const fade = isBw ? Math.max(0.08, 0.34 - noise * 0.18 * rng()) : 0.35;
+          ctx.strokeStyle = isBw ? `rgba(90,90,95,${fade})` : `rgba(135,138,146,0.45)`;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke();
+        }
+        ctx.strokeStyle = isBw ? "rgba(50,50,55,0.68)" : "rgba(176,74,84,0.75)";
+        ctx.lineWidth = 1.2;
+        [headerY, headerY + 4].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
+        [marginX, marginX + 4].forEach(x => { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); });
+
+        // Classmate stamp box & binder punch holes
+        ctx.strokeRect(560, 34, 130, 46);
+        ctx.beginPath(); ctx.moveTo(560, 54); ctx.lineTo(690, 54); ctx.moveTo(560, 67); ctx.lineTo(690, 67); ctx.stroke();
+        ctx.fillStyle = isBw ? "#333" : "#b04a54";
+        ctx.font = "bold 14px Arial"; ctx.fillText("classmate", 588, 49);
+        ctx.font = "9px Arial"; ctx.fillText("Date :", 565, 63); ctx.fillText("Page :  1", 565, 76);
+
+        [lineStart + 6 * lineStep, lineStart + 13 * lineStep].forEach(hy => {
+          ctx.fillStyle = isBw ? "#1c1c1e" : "#e5e4df";
+          ctx.beginPath(); ctx.arc(40, hy, 11, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (paper === "plain_margin") {
+        ctx.strokeStyle = "#222"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, headerY); ctx.lineTo(W, headerY); ctx.moveTo(marginX, 0); ctx.lineTo(marginX, H); ctx.stroke();
+      }
+
+      // Render handwritten text using the 3 variants (never repeating same variant on consecutive identical chars)
+      const rawLines = document.getElementById("live-text").value.split("\n");
+      const scale = 0.56;
+      const spaceW = 14;
+      const maxX = W - 46;
+      let row = 0;
+      const lastVar = {};
+
+      rawLines.forEach((para) => {
+        if (row >= numLines) return;
+        if (!para.trim()) { row++; return; }
+        const words = para.trim().split(/\s+/);
+        let cx = marginX + 16 + (rng() - 0.4) * 14 * imperf;
+        let phase = rng() * 6.28;
+
+        words.forEach((rawW) => {
+          if (row >= numLines) return;
+          const isStrike = rawW.startsWith("~~") && rawW.endsWith("~~") && rawW.length > 4;
+          let word = isStrike ? rawW.slice(2, -2) : rawW;
+          const isSup = word.startsWith("^") && word.length > 1;
+          if (isSup) word = word.slice(1);
+
+          let estW = 0;
+          for (const ch of word) estW += ((state.atlas[ch] && state.atlas[ch][0].adv) || 18) * scale;
+          if (cx + estW > maxX - (rng() * 22 * imperf)) {
+            row++;
+            if (row >= numLines) return;
+            cx = marginX + 18 + (rng() - 0.3) * 16 * imperf;
+            phase = rng() * 6.28;
+          }
+
+          const baseLineY = lineStart + row * lineStep - 2 + Math.sin(cx / 120 + phase) * 3.5 * imperf + (rng() - 0.5) * 4.2 * imperf;
+          let wy = baseLineY;
+          let wScale = scale * (1 + (rng() - 0.5) * 0.14 * imperf);
+
+          if (isSup) {
+            ctx.strokeStyle = "#1e1e22"; ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(cx - 2, wy); ctx.lineTo(cx + 2, wy - 6); ctx.lineTo(cx + 6, wy); ctx.stroke();
+            wy -= 13;
+            wScale *= 0.82;
+          }
+
+          const startX = cx;
+          for (const ch of word) {
+            const vlist = state.atlas[ch];
+            if (!vlist) { cx += 10; continue; }
+            const prev = lastVar[ch] ?? -1;
+            const pool = vlist.map((_, i) => i).filter(i => i !== prev);
+            const pick = pool.length ? pool[Math.floor(rng() * pool.length)] : 0;
+            lastVar[ch] = pick;
+            const glyph = vlist[pick];
+
+            ctx.save();
+            if (isBw) ctx.filter = "grayscale(100%) contrast(145%)";
+            const jy = (rng() - 0.5) * 2.8 * imperf;
+            ctx.drawImage(glyph.canvas, cx - 18 * wScale, wy - 46 * wScale + jy, 64 * wScale, 72 * wScale);
+            ctx.restore();
+            cx += glyph.adv * wScale + (rng() - 0.45) * 2.2 * imperf;
+          }
+
+          if (isStrike) {
+            ctx.strokeStyle = "#1a1a1d"; ctx.lineWidth = 1.7;
+            ctx.beginPath();
+            ctx.moveTo(startX - 2, wy - 5); ctx.lineTo(cx + 2, wy - 8);
+            ctx.moveTo(startX - 1, wy - 9); ctx.lineTo(cx + 2, wy - 4);
+            ctx.stroke();
+          }
+          cx += spaceW * (0.82 + rng() * 0.55 * (0.4 + imperf));
+        });
+        row++;
+      });
+
+      // Photocopy black error dots / toner dust & top-left staple smudge controlled by Noise slider!
+      if (noise > 0.03) {
+        const dots = Math.round(85 * noise);
+        for (let i = 0; i < dots; i++) {
+          const dx = rng() < 0.65 ? (rng() < 0.5 ? rng() * 110 : W - rng() * 110) : rng() * W;
+          const dy = rng() * H;
+          const r = rng() < 0.75 ? 1 : 1.7;
+          ctx.fillStyle = `rgba(20,20,24,${0.45 + rng() * 0.5})`;
+          ctx.beginPath(); ctx.arc(dx, dy, r, 0, Math.PI * 2); ctx.fill();
+        }
+        if (noise > 0.25) {
+          ctx.strokeStyle = `rgba(25,25,28,${Math.min(0.85, noise)})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(22, 52); ctx.lineTo(46, 39); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function switchView(mode) {
+      const isLive = mode === "live";
+      document.getElementById("view-live").classList.toggle("hidden", !isLive);
+      document.getElementById("view-atlas").classList.toggle("hidden", isLive);
+      document.getElementById("tab-live").className = isLive
+        ? "px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white"
+        : "px-3 py-1.5 rounded-lg text-sm font-medium bg-zinc-900 text-zinc-400 border border-zinc-800";
+      document.getElementById("tab-atlas").className = !isLive
+        ? "px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-600 text-white"
+        : "px-3 py-1.5 rounded-lg text-sm font-medium bg-zinc-900 text-zinc-400 border border-zinc-800";
+    }
+
+    function rerollSeed() {
+      state.seed = Math.floor(Math.random() * 90000) + 1000;
+      buildVariantAtlas();
+      renderLivePage();
+    }
+
+    function downloadPNG() {
+      const link = document.createElement("a");
+      link.download = "2vst_handwritten_scan.png";
+      link.href = document.getElementById("page-canvas").toDataURL("image/png");
+      link.click();
+    }
+
+    ["noise-slider", "imperf-slider", "paper-select", "scan-select", "live-text"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        document.getElementById("noise-val").textContent = document.getElementById("noise-slider").value + "%";
+        document.getElementById("imperf-val").textContent = document.getElementById("imperf-slider").value + "%";
+        renderLivePage();
+      });
+    });
+
+    document.fonts.ready.then(() => {
+      buildVariantAtlas();
+      renderLivePage();
+    });
+  </script>
+</body>
+</html>

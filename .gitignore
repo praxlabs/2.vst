@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+output/
+*.tmp.jpg
+._hand_tmp_*
+.DS_Store
+Thumbs.db
